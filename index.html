@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nano Banana Image Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            padding: 2rem 1.5rem;
+            text-align: center;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        .content {
+            padding: 2rem 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #2d3748;
+            font-size: 0.9rem;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .image-inputs {
+            margin-bottom: 1rem;
+        }
+
+        .image-input {
+            margin-bottom: 0.75rem;
+        }
+
+        .add-image-btn {
+            background: #48bb78;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .add-image-btn:hover {
+            background: #38a169;
+        }
+
+        .remove-image-btn {
+            background: #f56565;
+            color: white;
+            border: none;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            margin-left: 0.5rem;
+        }
+
+        .generate-btn {
+            width: 100%;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .generate-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 1rem 0;
+            color: #667eea;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 0.5rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result {
+            margin-top: 2rem;
+            text-align: center;
+        }
+
+        .result img {
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+        }
+
+        .error {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+        }
+
+        .api-status {
+            font-size: 0.8rem;
+            color: #718096;
+            margin-top: 0.5rem;
+        }
+
+        .api-status.connected {
+            color: #38a169;
+        }
+
+        .debug-log {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 0.8rem;
+            max-height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            color: #2d3748;
+        }
+
+        .debug-toggle {
+            background: #edf2f7;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            padding: 0.5rem 1rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+            margin-bottom: 1rem;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                margin: 0;
+                border-radius: 0;
+                min-height: 100vh;
+            }
+            
+            .header {
+                padding: 1.5rem 1rem;
+            }
+            
+            .content {
+                padding: 1.5rem 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍌 Nano Banana</h1>
+            <p>AI Image Generation</p>
+        </div>
+        
+        <div class="content">
+            <div class="form-group">
+                <div style="background: #e6fffa; border: 1px solid #38b2ac; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; font-size: 0.9rem;">
+                    <strong>🔓 Netlify + Frontend API Key</strong> - Uses Netlify Functions to bypass CORS while keeping the API key on frontend. 
+                    <br><small>Perfect for unauthenticated public demos with user-provided API keys.</small>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="apiKey">Replicate API Token</label>
+                <input type="password" id="apiKey" placeholder="Enter your Replicate API token">
+                <div class="api-status" id="apiStatus">Enter your API token to continue</div>
+            </div>
+
+            <div class="form-group">
+                <label for="prompt">Prompt</label>
+                <textarea id="prompt" placeholder="Describe the image you want to generate..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Image Inputs (URLs) - Optional</label>
+                <p style="font-size: 0.8rem; color: #718096; margin-bottom: 0.75rem;">Add reference images to guide the generation (optional)</p>
+                <div class="image-inputs" id="imageInputs">
+                    <div class="image-input">
+                        <input type="url" placeholder="https://example.com/image1.jpg (optional)" class="image-url">
+                        <button type="button" class="remove-image-btn" onclick="removeImageInput(this)" style="display: none;">Remove</button>
+                    </div>
+                </div>
+                <button type="button" class="add-image-btn" onclick="addImageInput()">+ Add Image URL</button>
+            </div>
+
+            <button type="button" class="debug-toggle" onclick="toggleDebug()">
+                🐛 Toggle Debug Logs
+            </button>
+
+            <div class="debug-log" id="debugLog" style="display: none;"></div>
+
+            <button class="generate-btn" id="generateBtn" onclick="generateImage()">
+                Generate Image
+            </button>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                Generating your image...
+            </div>
+
+            <div class="error" id="error" style="display: none;"></div>
+            
+            <div class="result" id="result"></div>
+        </div>
+    </div>
+
+    <script>
+        // In-memory storage for the session (replaces localStorage in this environment)
+        let sessionStorage = {
+            apiKey: ''
+        };
+
+        let debugMode = false;
+        
+        function log(message, type = 'info') {
+            const timestamp = new Date().toISOString().split('T')[1].split('.')[0];
+            const logMessage = `[${timestamp}] ${type.toUpperCase()}: ${message}`;
+            
+            console.log(logMessage);
+            
+            if (debugMode) {
+                const debugLog = document.getElementById('debugLog');
+                debugLog.textContent += logMessage + '\n';
+                debugLog.scrollTop = debugLog.scrollHeight;
+            }
+        }
+
+        function toggleDebug() {
+            debugMode = !debugMode;
+            const debugLog = document.getElementById('debugLog');
+            debugLog.style.display = debugMode ? 'block' : 'none';
+            
+            if (debugMode) {
+                debugLog.textContent = '';
+                log('Debug mode enabled');
+            }
+        }
+
+        // Load saved API key on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            log('Application loaded');
+            
+            const apiKeyInput = document.getElementById('apiKey');
+            if (sessionStorage.apiKey) {
+                apiKeyInput.value = sessionStorage.apiKey;
+                updateApiStatus(true);
+                log('API key loaded from session storage');
+            }
+            
+            apiKeyInput.addEventListener('input', function() {
+                sessionStorage.apiKey = this.value;
+                updateApiStatus(this.value.length > 0);
+                log(`API key ${this.value.length > 0 ? 'updated' : 'cleared'}`);
+            });
+        });
+
+        function updateApiStatus(hasKey) {
+            const status = document.getElementById('apiStatus');
+            if (hasKey) {
+                status.textContent = 'API token saved ✓';
+                status.className = 'api-status connected';
+            } else {
+                status.textContent = 'Enter your API token to continue';
+                status.className = 'api-status';
+            }
+        }
+
+        function addImageInput() {
+            const container = document.getElementById('imageInputs');
+            const imageInputs = container.querySelectorAll('.image-input');
+            
+            const newInput = document.createElement('div');
+            newInput.className = 'image-input';
+            newInput.innerHTML = `
+                <input type="url" placeholder="https://example.com/image${imageInputs.length + 1}.jpg (optional)" class="image-url">
+                <button type="button" class="remove-image-btn" onclick="removeImageInput(this)">Remove</button>
+            `;
+            
+            container.appendChild(newInput);
+            updateRemoveButtons();
+            log(`Added image input slot ${imageInputs.length + 1}`);
+        }
+
+        function removeImageInput(button) {
+            button.parentElement.remove();
+            updateRemoveButtons();
+            log('Removed image input slot');
+        }
+
+        function updateRemoveButtons() {
+            const container = document.getElementById('imageInputs');
+            const imageInputs = container.querySelectorAll('.image-input');
+            
+            imageInputs.forEach((input, index) => {
+                const removeBtn = input.querySelector('.remove-image-btn');
+                removeBtn.style.display = imageInputs.length > 1 ? 'inline-block' : 'none';
+            });
+        }
+
+        function showError(message) {
+            log(`Error: ${message}`, 'error');
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        function showLoading(show) {
+            const loading = document.getElementById('loading');
+            const button = document.getElementById('generateBtn');
+            
+            if (show) {
+                loading.classList.add('show');
+                button.disabled = true;
+                button.textContent = 'Generating...';
+            } else {
+                loading.classList.remove('show');
+                button.disabled = false;
+                button.textContent = 'Generate Image';
+            }
+        }
+
+        async function generateImage() {
+            log('Starting image generation process');
+            
+            const apiKey = sessionStorage.apiKey;
+            const prompt = document.getElementById('prompt').value.trim();
+            const imageInputs = Array.from(document.querySelectorAll('.image-url'))
+                .map(input => input.value.trim())
+                .filter(url => url !== '');
+
+            log(`Prompt: "${prompt}"`);
+            log(`Image inputs: ${imageInputs.length} URLs provided`);
+            imageInputs.forEach((url, index) => {
+                log(`  Image ${index + 1}: ${url}`);
+            });
+
+            // Validation
+            if (!apiKey) {
+                showError('Please enter your Replicate API token');
+                return;
+            }
+
+            if (!prompt) {
+                showError('Please enter a prompt');
+                return;
+            }
+
+            // Validate URLs (only if provided)
+            for (const url of imageInputs) {
+                try {
+                    new URL(url);
+                    log(`Validated URL: ${url}`);
+                } catch {
+                    showError(`Invalid URL: ${url}`);
+                    return;
+                }
+            }
+
+            log('All validations passed, preparing API request');
+            showLoading(true);
+            document.getElementById('result').innerHTML = '';
+
+            // Prepare request payload
+            const requestPayload = {
+                input: {
+                    prompt: prompt
+                }
+            };
+
+            // Only add image_input if we have images
+            if (imageInputs.length > 0) {
+                requestPayload.input.image_input = imageInputs;
+                log(`Including ${imageInputs.length} image inputs in request`);
+            } else {
+                log('No image inputs provided, generating from prompt only');
+            }
+
+            log('Request payload:', 'debug');
+            log(JSON.stringify(requestPayload, null, 2), 'debug');
+
+            try {
+                log('Sending request through CORS proxy...');
+                log(`Using CORS proxy: ${CORS_PROXY}`);
+                const startTime = Date.now();
+                
+                const replicateUrl = 'https://api.replicate.com/v1/models/google/nano-banana/predictions';
+                const proxiedUrl = CORS_PROXY + encodeURIComponent(replicateUrl);
+                
+                const response = await fetch(proxiedUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${apiKey}`,
+                        'Content-Type': 'application/json',
+                        'Prefer': 'wait'
+                    },
+                    body: JSON.stringify(requestPayload)
+                });
+
+                const responseTime = Date.now() - startTime;
+                log(`API response received in ${responseTime}ms`);
+                log(`Response status: ${response.status} ${response.statusText}`);
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    log(`API error response: ${errorText}`, 'error');
+                    
+                    // Try to parse as JSON, fallback to text
+                    let errorData;
+                    try {
+                        errorData = JSON.parse(errorText);
+                    } catch {
+                        errorData = { detail: errorText };
+                    }
+                    
+                    throw new Error(errorData.detail || `HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const result = await response.json();
+                log('API response received successfully');
+                log(`Response data: ${JSON.stringify(result, null, 2)}`, 'debug');
+                
+                if (result.output && result.output.length > 0) {
+                    log(`Generated ${result.output.length} image(s)`);
+                    const resultDiv = document.getElementById('result');
+                    result.output.forEach((imageUrl, index) => {
+                        log(`Displaying image ${index + 1}: ${imageUrl}`);
+                        const img = document.createElement('img');
+                        img.src = imageUrl;
+                        img.alt = `Generated image ${index + 1}`;
+                        img.style.marginBottom = '1rem';
+                        img.onload = () => log(`Image ${index + 1} loaded successfully`);
+                        img.onerror = () => log(`Failed to load image ${index + 1}`, 'error');
+                        resultDiv.appendChild(img);
+                    });
+                    log('Image generation completed successfully');
+                } else {
+                    log('No images in API response', 'warning');
+                    showError('No images were generated. Please try again with a different prompt.');
+                }
+
+            } catch (error) {
+                log(`Request failed: ${error.message}`, 'error');
+                console.error('Full error:', error);
+                
+                // Provide more specific error messages
+                let errorMessage = error.message;
+                if (error.message.includes('Failed to fetch')) {
+                    errorMessage = `Network error: CORS proxy might be down. Try refreshing or check your internet connection.`;
+                    log('Network error - CORS proxy might be unavailable', 'error');
+                } else if (error.message.includes('Unauthorized') || error.message.includes('401')) {
+                    errorMessage = `Invalid API token. Please check your Replicate API key.`;
+                    log('Authentication error - invalid API token', 'error');
+                }
+                
+                showError(errorMessage);
+            } finally {
+                showLoading(false);
+                log('Image generation process completed');
+            }
+        }
+                const response = await fetch('/.netlify/functions/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestPayload)
+                });
+
+                const responseTime = Date.now() - startTime;
+                log(`API response received in ${responseTime}ms`);
+                log(`Response status: ${response.status} ${response.statusText}`);
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    log(`API error response: ${JSON.stringify(errorData)}`, 'error');
+                    throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const result = await response.json();
+                log('API response received successfully');
+                log(`Response data: ${JSON.stringify(result, null, 2)}`, 'debug');
+                
+                if (result.output && result.output.length > 0) {
+                    log(`Generated ${result.output.length} image(s)`);
+                    const resultDiv = document.getElementById('result');
+                    result.output.forEach((imageUrl, index) => {
+                        log(`Displaying image ${index + 1}: ${imageUrl}`);
+                        const img = document.createElement('img');
+                        img.src = imageUrl;
+                        img.alt = `Generated image ${index + 1}`;
+                        img.style.marginBottom = '1rem';
+                        img.onload = () => log(`Image ${index + 1} loaded successfully`);
+                        img.onerror = () => log(`Failed to load image ${index + 1}`, 'error');
+                        resultDiv.appendChild(img);
+                    });
+                    log('Image generation completed successfully');
+                } else {
+                    log('No images in API response', 'warning');
+                    showError('No images were generated. Please try again with a different prompt.');
+                }
+
+            } catch (error) {
+                log(`Request failed: ${error.message}`, 'error');
+                console.error('Full error:', error);
+                
+                // Provide more specific error messages
+                let errorMessage = error.message;
+                if (error.message.includes('Failed to fetch')) {
+                    errorMessage = `Network error: Make sure you're running this on Netlify with the generate function deployed.`;
+                    log('Network error - likely missing Netlify function or running locally', 'error');
+                }
+                
+                showError(errorMessage);
+            } finally {
+                showLoading(false);
+                log('Image generation process completed');
+            }
+        }
+
+        // Allow Enter key to generate image when in prompt textarea
+        document.getElementById('prompt').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                generateImage();
+            }
+        });
+    </script>
+</body>
+</html>
